@@ -44,6 +44,17 @@ AMD_REGISTER_FILES = \
 
 # === Generated sources (via Python codegen from Mesa) ===
 GENERATED = \
+	src/util/format/u_format_gen.h \
+	src/util/format/u_format_pack.h \
+	src/util/format/u_format_table.c \
+	src/util/shader_stats.h \
+	src/util/format_srgb.c \
+	src/compiler/builtin_types.h \
+	src/compiler/builtin_types.c \
+	src/amd/common/amd_cp_packets_gfx11.h \
+	src/amd/common/amd_cp_packets_gfx12.h \
+	src/amd/common/gfx10_format_table.c \
+	src/vulkan/util/vk_struct_type_cast.h \
 	src/amd/common/amdgfxregs.h \
 	src/amd/common/sid_tables.h \
 	src/amd/compiler/aco_builder.h \
@@ -141,6 +152,33 @@ src/amd/common/amdgfxregs.h: src/amd/registers/makeregheader.py $(AMD_REGISTER_F
 src/amd/common/sid_tables.h: src/amd/common/sid_tables.py src/amd/registers/pkt3.json $(AMD_REGISTER_FILES)
 	$(PYTHON) $< src/amd/registers/pkt3.json $(AMD_REGISTER_FILES) > $@
 
+# Sources meson generates that this Makefile had no rules for
+src/util/format/u_format_gen.h: src/util/format/u_format_table.py src/util/format/u_format.yaml
+	$(PYTHON) $^ --enums > $@
+src/util/format/u_format_pack.h: src/util/format/u_format_table.py src/util/format/u_format.yaml
+	$(PYTHON) $^ --header > $@
+src/util/format/u_format_table.c: src/util/format/u_format_table.py src/util/format/u_format.yaml
+	$(PYTHON) $^ > $@
+src/util/shader_stats.h: src/util/process_shader_stats.py src/util/shader_stats.rnc src/util/shader_stats.xml
+	$(PYTHON) $^ > $@
+src/util/format_srgb.c: src/util/format_srgb.py
+	$(PYTHON) $< > $@
+src/compiler/builtin_types.h: src/compiler/builtin_types_h.py src/compiler/builtin_types.py
+	$(PYTHON) $< $@
+src/compiler/builtin_types.c: src/compiler/builtin_types_c.py src/compiler/builtin_types.py
+	$(PYTHON) $< $@
+AMD_PACKET_FILES = \
+	src/amd/packets/cp_pm4_table_data_gfx11.json src/amd/packets/pm4_it_opcodes_gfx11.h \
+	src/amd/packets/cp_pm4_table_data_gfx12.json src/amd/packets/pm4_it_opcodes_gfx12.h
+src/amd/common/amd_cp_packets_gfx11.h: src/amd/packets/parse_cp_pm4_table_data_json.py $(AMD_PACKET_FILES)
+	$(PYTHON) $^ gfx11 packets_h > $@
+src/amd/common/amd_cp_packets_gfx12.h: src/amd/packets/parse_cp_pm4_table_data_json.py $(AMD_PACKET_FILES)
+	$(PYTHON) $^ gfx12 packets_h > $@
+src/amd/common/gfx10_format_table.c: src/amd/common/gfx10_format_table.py src/util/format/u_format.yaml src/amd/registers/gfx10-rsrc.json src/amd/registers/gfx11-rsrc.json
+	$(PYTHON) $^ > $@
+src/vulkan/util/vk_struct_type_cast.h: src/vulkan/util/vk_struct_type_cast_gen.py src/vulkan/registry/vk.xml
+	$(PYTHON) $< --xml src/vulkan/registry/vk.xml --out $@ --beta false
+
 # === Source files ===
 
 # libpsbc sources — the reusable compilation library
@@ -155,19 +193,19 @@ CLI_SRCS = cmd/psbc/main.c
 # NIR sources — exclude nir_stub.c (conflicts with nir_print.c)
 NIR_SRCS = $(filter-out \
 	src/compiler/nir/nir_stub.c \
-	,$(wildcard src/compiler/nir/*.c))
+	,$(sort $(wildcard src/compiler/nir/*.c) $(filter src/compiler/nir/%.c,$(GENERATED))))
 
 # Compiler common sources (shader_enums, etc.)
-COMPILER_COMMON_SRCS = $(wildcard src/compiler/*.c)
+COMPILER_COMMON_SRCS = $(sort $(wildcard src/compiler/*.c) src/compiler/builtin_types.c)
 
 # SPIRV-to-NIR sources — exclude standalone tools (they have their own main())
 SPIRV_SRCS = $(filter-out \
 	src/compiler/spirv/spirv2nir.c \
 	src/compiler/spirv/vtn_bindgen2.c \
-	,$(wildcard src/compiler/spirv/*.c))
+	,$(sort $(wildcard src/compiler/spirv/*.c) $(filter src/compiler/spirv/%.c,$(GENERATED))))
 
 # ACO sources — all .cpp files in src/amd/compiler/ (including instruction_selection/)
-ACO_SRCS = $(wildcard src/amd/compiler/*.cpp) \
+ACO_SRCS = $(sort $(wildcard src/amd/compiler/*.cpp) $(filter src/amd/compiler/%.cpp,$(GENERATED))) \
            $(wildcard src/amd/compiler/instruction_selection/*.cpp)
 
 # AMD common sources — all .c files, excluding platform-specific, test, and standalone tool files
@@ -183,7 +221,7 @@ AMD_COMMON_SRCS = $(filter-out \
 	src/amd/common/ac_vcn_dec.c \
 	src/amd/common/amdgpu_devices.c \
 	src/amd/common/ac_ib_parser.c \
-	,$(wildcard src/amd/common/*.c))
+	,$(sort $(wildcard src/amd/common/*.c) src/amd/common/gfx10_format_table.c))
 
 # AMD common NIR passes
 AMD_COMMON_NIR_SRCS = $(wildcard src/amd/common/nir/*.c)
@@ -220,10 +258,10 @@ UTIL_SRCS = $(filter-out \
 	src/util/perf/u_perfetto.cc \
 	src/util/perf/u_gpuvis.c \
 	src/util/perf/u_sysprof.c \
-	,$(wildcard src/util/*.c) $(wildcard src/util/*.cpp))
+	,$(sort $(wildcard src/util/*.c) src/util/format_srgb.c) $(wildcard src/util/*.cpp))
 
 # Mesa util format sources
-UTIL_FORMAT_SRCS = $(wildcard src/util/format/*.c)
+UTIL_FORMAT_SRCS = $(sort $(wildcard src/util/format/*.c) src/util/format/u_format_table.c)
 
 # Blake3 hashing — need dispatch + portable, plus neon on ARM64 hosts
 BLAKE3_SRCS = \

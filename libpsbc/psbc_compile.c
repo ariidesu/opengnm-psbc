@@ -1216,7 +1216,9 @@ PsbcResult psbc_compile_shader(
     }
 
     struct radv_graphics_state_key gfx_state = {0};
-    gfx_state.ps.epilog.spi_shader_col_format = V_028714_SPI_SHADER_FP16_ABGR;
+    /* Every colour target exports FP16 ABGR; radv drops the targets the
+     * shader does not write */
+    gfx_state.ps.epilog.spi_shader_col_format = V_028714_SPI_SHADER_FP16_ABGR * 0x11111111u;
     gfx_state.ps.epilog.color_is_int8 = 0xff;
     gfx_state.ps.has_epilog = false;
     /* Vertex inputs come from the GNM fetch shader (the s_swappc prolog);

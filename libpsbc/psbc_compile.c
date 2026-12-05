@@ -1219,6 +1219,9 @@ PsbcResult psbc_compile_shader(
     gfx_state.ps.epilog.spi_shader_col_format = V_028714_SPI_SHADER_FP16_ABGR;
     gfx_state.ps.epilog.color_is_int8 = 0xff;
     gfx_state.ps.has_epilog = false;
+    /* Vertex inputs come from the GNM fetch shader (the s_swappc prolog);
+     * without this radv has no vertex input state and reads every input as 0 */
+    gfx_state.vs.has_prolog = mesa_stage == MESA_SHADER_VERTEX;
 
     radv_nir_shader_info_pass(
         &compiler_info, nir, &stage.layout, &stage.key, &gfx_state,

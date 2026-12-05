@@ -951,8 +951,8 @@ static void setup_target(PsbcTarget target,
  *       combined image sampler                 48 (T# at +0, S# at +32)
  *
  * The table address is passed in the 32-bit user SGPR given by the
- * PTR_INDIRECTRESOURCETABLE input usage slot (address32_hi is 0, so the
- * table must be below 4 GB). Only descriptor set 0 is supported.
+ * PTR_INDIRECTRESOURCETABLE input usage slot (its high 32 bits are the -a option, so the
+ * table must lie in that 4 GB window). Only descriptor set 0 is supported.
  */
 #define PSBC_BINDING_STRIDE 64
 #define PSBC_COMBINED_SAMPLER_OFFSET 32
@@ -1132,7 +1132,7 @@ PsbcResult psbc_compile_shader(
     /* Construct radv_compiler_info */
     struct radv_compiler_info compiler_info = {0};
     compiler_info.ac = &ac_info;
-    compiler_info.hw.address32_hi = 0;
+    compiler_info.hw.address32_hi = opts->address32_hi;
     /* descriptor sizes used by the layout above */
     compiler_info.sampled_image_desc_size = 32;
     compiler_info.combined_image_sampler_desc_size = 48;

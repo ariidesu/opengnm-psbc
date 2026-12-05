@@ -25,6 +25,7 @@ typedef struct {
 	PsbcTarget target;
 	bool optimise;
 	bool verbose;
+	unsigned address32hi;
 } CmdOptions;
 
 static CmdOptions parsecmdoptions(int argc, char* argv[]) {
@@ -61,6 +62,10 @@ static CmdOptions parsecmdoptions(int argc, char* argv[]) {
 			res.target = PSBC_TARGET_PS4_NEO;
 		} else if (!strcmp(curarg, "-g")) {
 			res.target = PSBC_TARGET_PS5;
+		} else if (!strcmp(curarg, "-a")) {
+			if (i + 1 < argc) {
+				res.address32hi = (unsigned)strtoul(argv[i + 1], NULL, 16);
+			}
 		} else if (!strcmp(curarg, "-Od")) {
 			res.optimise = false;
 		} else if (!strcmp(curarg, "-vv")) {
@@ -79,6 +84,7 @@ static inline void showhelp(void) {
 	    "\t-o [path] -- The output compiled GCN shader file\n"
 	    "\t-e [entrypoint] -- The entrypoint's name (default: \"main\")\n"
 	    "\t-s [stage] -- The shader's stage name\n"
+	    "\t-a [hex] -- High 32 bits of descriptor table addresses (default: 0)\n"
 	    "\t-Od -- Disable some optimisations\n"
 	    "\t-4 -- Target PS4 base (GFX7) instead of PS5\n"
 	    "\t-n -- Target PS4 Pro (NEO/GFX8) instead of PS5\n"
@@ -146,6 +152,7 @@ int main(int argc, char** argv) {
 	    .stage = opts.stage,
 	    .entrypoint = opts.entrypoint,
 	    .optimise = opts.optimise,
+	    .address32_hi = opts.address32hi,
 	};
 
 	PsbcShaderOutput output = {0};

@@ -61,6 +61,7 @@ typedef struct {
     PsbcStage   stage;
     const char* entrypoint;  /* Default: "main" */
     bool        optimise;    /* Default: true */
+    uint32_t    address32_hi; /* High 32 bits of every descriptor table address (default 0) */
 } PsbcCompileOptions;
 
 /* === API === */
